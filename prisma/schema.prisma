@@ -1,0 +1,50 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id             String       @id @default(cuid())
+  name           String
+  email          String       @unique
+  password       String
+  role           String       @default("STUDENT") // TEACHER, STUDENT
+  faceDescriptor String?      // JSON stringified 128-d float array
+  createdAt      DateTime     @default(now())
+  
+  attendances    Attendance[]
+  submissions    Submission[]
+}
+
+model Attendance {
+  id        String   @id @default(cuid())
+  studentId String
+  date      DateTime @default(now())
+  status    String   // PRESENT, LATE, ABSENT
+  
+  student   User     @relation(fields: [studentId], references: [id])
+}
+
+model Activity {
+  id          String   @id @default(cuid())
+  title       String
+  type        String   // IDENTIFICATION, MULTIPLE_CHOICE, MATCH, DRAG_DROP, TRUE_FALSE
+  content     String   // JSON string containing the questions
+  createdAt   DateTime @default(now())
+  
+  submissions Submission[]
+}
+
+model Submission {
+  id         String   @id @default(cuid())
+  studentId  String
+  activityId String
+  score      Float
+  createdAt  DateTime @default(now())
+
+  student    User     @relation(fields: [studentId], references: [id])
+  activity   Activity @relation(fields: [activityId], references: [id])
+}

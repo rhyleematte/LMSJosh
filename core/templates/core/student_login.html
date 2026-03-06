@@ -1,0 +1,67 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Login | Ignite LMS</title>
+  <link rel="stylesheet" href="{% static 'css/globals.css' %}">
+</head>
+<body class="bg-gradient">
+  <div class="page-container" style="display: flex; align-items: center; justify-content: center; min-height: 100vh;">
+    <div class="glass-panel animate-fade-in" style="width: 100%; max-width: 400px; border-top: 4px solid var(--accent);">
+      <div style="display: flex; justify-content: center; margin-bottom: 1rem;">
+        <div style="padding: 1rem; background: rgba(139, 92, 246, 0.1); border-radius: 50%;">
+          <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+        </div>
+      </div>
+      <h2 style="text-align: center; font-size: 2rem; margin-bottom: 0.5rem; font-weight: 700;">Student Login</h2>
+      <p style="text-align: center; color: var(--text-secondary); margin-bottom: 2rem;">Access your personalized learning portal</p>
+      
+      <form method="POST" style="display: flex; flex-direction: column; gap: 1.25rem;">
+        {% csrf_token %}
+        <div>
+          <label class="input-label" for="email">Student ID (or Username)</label>
+          <div style="position: relative;">
+            <svg style="position: absolute; top: 12px; left: 12px; color: var(--text-secondary);" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <input 
+              id="email"
+              name="username"
+              type="text" 
+              class="input-field" 
+              placeholder="2023-0001" 
+              style="padding-left: 2.5rem;"
+              required
+            />
+          </div>
+        </div>
+        <div>
+          <label class="input-label" for="password">Password</label>
+          <div style="position: relative;">
+            <svg style="position: absolute; top: 12px; left: 12px; color: var(--text-secondary);" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <input 
+              id="password"
+              name="password"
+              type="password" 
+              class="input-field" 
+              placeholder="••••••••" 
+              style="padding-left: 2.5rem;"
+              required
+            />
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 0.5rem; background: linear-gradient(135deg, var(--accent), #7c3aed);">
+          Sign In
+        </button>
+      </form>
+      
+      <div style="margin-top: 1.5rem; display: flex; flex-direction: column; gap: 0.5rem; text-align: center; font-size: 0.875rem;">
+        <div style="margin-top: 0.5rem;">
+          <span style="color: var(--text-secondary);">Don't have an account? </span>
+          <a href="{% url 'student_register' %}" style="color: var(--accent); font-weight: 500;">Sign up</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

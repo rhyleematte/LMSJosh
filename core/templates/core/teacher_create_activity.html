@@ -1,0 +1,294 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create Activity | Ignite LMS</title>
+  <link rel="stylesheet" href="{% static 'css/globals.css' %}">
+</head>
+<body class="bg-gradient">
+  <div class="page-container" style="max-width: 1000px; padding-top: 2rem;">
+    
+    <div style="width: 100%; display: flex; justify-content: flex-start; margin-bottom: 2rem;">
+       <a href="{% url 'teacher_dashboard' %}" class="btn btn-secondary" style="padding: 0.5rem 1rem;">
+         &larr; Back to Dashboard
+       </a>
+    </div>
+
+    <header class="header-nav" style="border-radius: var(--radius); margin-bottom: 2rem;">
+      <h1 style="font-size: 1.5rem; font-weight: 600;">Create Activity</h1>
+      <p style="color: var(--text-secondary); margin-top: 0.25rem;">Design interactive quizzes and learning modules</p>
+    </header>
+
+    {% if error %}
+    <div style="background: rgba(239, 68, 68, 0.1); border: 1px solid var(--danger); color: var(--danger); padding: 0.75rem; border-radius: 8px; margin-bottom: 1.5rem; font-size: 0.875rem;">
+      {{ error }}
+    </div>
+    {% endif %}
+
+    <div style="display: grid; grid-template-columns: 1fr 350px; gap: 2rem;" class="responsive-grid">
+      <!-- Left Column: Activity Builder Form -->
+      <div class="glass-panel animate-fade-in" style="display: flex; flex-direction: column; gap: 1.5rem;">
+        
+        <form id="activityForm" method="POST" action="{% url 'teacher_create_activity' %}">
+          {% csrf_token %}
+          <div style="margin-bottom: 1.5rem;">
+            <label class="input-label" for="title">Activity Title</label>
+            <input type="text" id="title" name="title" class="input-field" placeholder="e.g., Midterm Biology Quiz" required>
+          </div>
+          
+          <div style="margin-bottom: 1.5rem;">
+            <label class="input-label" for="description">Description (Optional)</label>
+            <textarea id="description" name="description" class="input-field" rows="3" placeholder="Brief instructions for the students"></textarea>
+          </div>
+          
+          <!-- Hidden input to store JSON content -->
+          <input type="hidden" name="content" id="contentJson">
+
+          <div style="padding-top: 1.5rem; border-top: 1px solid var(--surface-border);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+              <h3 style="font-weight: 600;">Questions</h3>
+              <div class="dropdown" style="position: relative;">
+                <button type="button" class="btn btn-secondary" onclick="document.getElementById('addQuestionDropdown').classList.toggle('show')">
+                  + Add Question
+                </button>
+                <div id="addQuestionDropdown" style="display: none; position: absolute; right: 0; top: 100%; margin-top: 0.5rem; background: var(--surface); border: 1px solid var(--surface-border); border-radius: 8px; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5); z-index: 50; width: max-content; overflow: hidden;">
+                  <button type="button" onclick="addQuestion('multiple-choice')" style="display: block; width: 100%; padding: 0.75rem 1rem; text-align: left; background: none; border: none; color: white; cursor: pointer;">Multiple Choice</button>
+                  <button type="button" onclick="addQuestion('true-false')" style="display: block; width: 100%; padding: 0.75rem 1rem; text-align: left; background: none; border: none; color: white; cursor: pointer; border-top: 1px solid var(--surface-border);">True / False</button>
+                  <button type="button" onclick="addQuestion('identification')" style="display: block; width: 100%; padding: 0.75rem 1rem; text-align: left; background: none; border: none; color: white; cursor: pointer; border-top: 1px solid var(--surface-border);">Identification</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="questionsContainer" style="display: flex; flex-direction: column; gap: 1.5rem;">
+              <!-- Questions will be injected here via JavaScript -->
+              <p id="emptyState" style="text-align: center; color: var(--text-secondary); padding: 2rem 0;">No questions added yet. Construct your activity manually or use the AI generator.</p>
+            </div>
+          </div>
+
+          <div style="margin-top: 2rem; display: flex; justify-content: flex-end;">
+            <button type="submit" onclick="return prepareSubmission()" class="btn btn-primary">
+              Save Activity
+            </button>
+          </div>
+        </form>
+
+      </div>
+
+      <!-- Right Column: AI Activity Generator -->
+      <div class="glass-panel animate-fade-in" style="height: fit-content;">
+        <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem;">
+          <div style="padding: 0.5rem; background: rgba(139, 92, 246, 0.1); border-radius: 8px;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          </div>
+          <h3 style="font-weight: 600; font-size: 1.125rem;">AI Generator</h3>
+        </div>
+        
+        <p style="color: var(--text-secondary); font-size: 0.875rem; margin-bottom: 1.5rem;">
+          Drag and drop a PDF or text document. The AI will read the material and automatically construct a quiz for you.
+        </p>
+
+        <div id="dropZone" style="border: 2px dashed var(--surface-border); border-radius: var(--radius); padding: 2rem 1rem; text-align: center; transition: all 0.2s; cursor: pointer; margin-bottom: 1.5rem; background: rgba(0,0,0,0.2);">
+          <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" style="margin: 0 auto 1rem auto; color: var(--text-secondary);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+          <p style="font-size: 0.875rem; font-weight: 500; margin-bottom: 0.25rem;">Drag document here or click to upload</p>
+          <p style="font-size: 0.75rem; color: var(--text-secondary);">Supports PDF, DOCX, TXT</p>
+          <input type="file" id="fileInput" style="display: none;" accept=".pdf,.doc,.docx,.txt">
+        </div>
+
+        <button id="generateBtn" type="button" class="btn btn-primary" style="width: 100%; background: linear-gradient(135deg, var(--accent), #7c3aed);" disabled>
+          Generate Activity
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <style>
+    @media (max-width: 768px) {
+      .responsive-grid {
+        grid-template-columns: 1fr !important;
+      }
+    }
+    .question-card {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--surface-border);
+      border-radius: 8px;
+      padding: 1rem;
+      position: relative;
+    }
+    .remove-btn {
+      position: absolute;
+      top: 0.5rem;
+      right: 0.5rem;
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+    .remove-btn:hover { color: var(--danger); }
+  </style>
+
+  <script>
+    let questions = [];
+
+    function renderQuestions() {
+      const container = document.getElementById('questionsContainer');
+      const emptyState = document.getElementById('emptyState');
+      
+      if (questions.length === 0) {
+        container.innerHTML = '';
+        container.appendChild(emptyState);
+        emptyState.style.display = 'block';
+        return;
+      }
+      
+      emptyState.style.display = 'none';
+      container.innerHTML = '';
+      
+      questions.forEach((q, index) => {
+        const card = document.createElement('div');
+        card.className = 'question-card animate-fade-in';
+        
+        // Remove button
+        card.innerHTML = `
+          <button type="button" class="remove-btn" onclick="removeQuestion(${index})" title="Remove">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+          </button>
+          
+          <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1rem;">
+            <span style="background: var(--surface); padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.75rem; font-weight: bold; text-transform: uppercase;">${q.type.replace('-', ' ')}</span>
+            <span style="color: var(--text-secondary); font-size: 0.875rem;">Question ${index + 1}</span>
+          </div>
+
+          <div style="margin-bottom: 1rem;">
+            <input type="text" class="input-field" placeholder="Enter question text..." value="${q.text || ''}" onchange="updateQuestionText(${index}, this.value)">
+          </div>
+        `;
+
+        if (q.type === 'multiple-choice') {
+           let optionsHtml = '<div style="display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 1rem;">';
+           q.options.forEach((opt, optIndex) => {
+             optionsHtml += `
+              <div style="display: flex; align-items: center; gap: 0.5rem;">
+                <input type="radio" name="correct_${index}" ${q.correct_answer == optIndex ? 'checked' : ''} onchange="updateCorrectOptions(${index}, ${optIndex})" style="accent-color: var(--primary);">
+                <input type="text" class="input-field" placeholder="Option ${optIndex + 1}" value="${opt}" onchange="updateOptionText(${index}, ${optIndex}, this.value)" style="padding: 0.5rem;">
+              </div>
+             `;
+           });
+           optionsHtml += '</div>';
+           card.innerHTML += optionsHtml;
+        } else if (q.type === 'true-false') {
+            card.innerHTML += `
+              <div style="display: flex; gap: 1rem;">
+                <label style="display: flex; align-items: center; gap: 0.5rem;">
+                  <input type="radio" name="correct_${index}" ${q.correct_answer === 'True' ? 'checked' : ''} onchange="updateCorrectOptionText(${index}, 'True')" style="accent-color: var(--primary);"> True
+                </label>
+                <label style="display: flex; align-items: center; gap: 0.5rem;">
+                  <input type="radio" name="correct_${index}" ${q.correct_answer === 'False' ? 'checked' : ''} onchange="updateCorrectOptionText(${index}, 'False')" style="accent-color: var(--primary);"> False
+                </label>
+              </div>
+            `;
+        } else if (q.type === 'identification') {
+            card.innerHTML += `
+              <div>
+                 <label class="input-label" style="font-size: 0.75rem;">Accepted Answer(s) - Comma separated</label>
+                 <input type="text" class="input-field" placeholder="e.g. Mitochondria, The Mitochondria" value="${q.correct_answer || ''}" onchange="updateCorrectOptionText(${index}, this.value)">
+              </div>
+            `;
+        }
+
+        container.appendChild(card);
+      });
+    }
+
+    function addQuestion(type) {
+      document.getElementById('addQuestionDropdown').classList.remove('show');
+      
+      const newQuestion = { type: type, text: '' };
+      if (type === 'multiple-choice') {
+        newQuestion.options = ['', '', '', ''];
+        newQuestion.correct_answer = 0;
+      } else if (type === 'true-false') {
+        newQuestion.correct_answer = 'True';
+      } else if (type === 'identification') {
+        newQuestion.correct_answer = '';
+      }
+      
+      questions.push(newQuestion);
+      renderQuestions();
+    }
+
+    function removeQuestion(index) {
+      questions.splice(index, 1);
+      renderQuestions();
+    }
+
+    function updateQuestionText(index, value) { questions[index].text = value; }
+    function updateOptionText(qIndex, oIndex, value) { questions[qIndex].options[oIndex] = value; }
+    function updateCorrectOptions(qIndex, value) { questions[qIndex].correct_answer = value; }
+    function updateCorrectOptionText(qIndex, value) { questions[qIndex].correct_answer = value; }
+
+    function prepareSubmission() {
+      if (questions.length === 0) {
+        alert("Please add at least one question to the activity.");
+        return false;
+      }
+      document.getElementById('contentJson').value = JSON.stringify(questions);
+      return true;
+    }
+
+    // AI Generation Mock
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('fileInput');
+    const generateBtn = document.getElementById('generateBtn');
+
+    dropZone.addEventListener('click', () => fileInput.click());
+    
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files.length > 0) {
+        dropZone.innerHTML = `
+          <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" style="margin: 0 auto 1rem auto; color: var(--success);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><polyline points="9 15 11 17 15 13"/></svg>
+          <p style="color: var(--success); font-weight: 500;">${e.target.files[0].name} attached</p>
+        `;
+        dropZone.style.borderColor = 'var(--success)';
+        generateBtn.disabled = false;
+      }
+    });
+
+    generateBtn.addEventListener('click', () => {
+      generateBtn.disabled = true;
+      generateBtn.textContent = 'Processing Document with AI...';
+      
+      // MOCK AI GENERATION
+      setTimeout(() => {
+        document.getElementById('title').value = "AI Generated: " + fileInput.files[0].name.split('.')[0] + " Review";
+        questions = [
+          {
+            type: 'multiple-choice',
+            text: 'What is the primary function discussed in the document?',
+            options: ['Option A', 'Option B', 'Option C', 'Option D'],
+            correct_answer: 1
+          },
+          {
+            type: 'true-false',
+            text: 'The document asserts that the aforementioned approach is highly optimal.',
+            correct_answer: 'True'
+          }
+        ];
+        renderQuestions();
+        generateBtn.textContent = 'AI Generation Complete';
+        generateBtn.style.background = 'var(--success)';
+      }, 2000);
+    });
+
+    // Close dropdowns if clicked outside
+    window.onclick = function(event) {
+      if (!event.target.matches('.btn') && !event.target.closest('.dropdown')) {
+        var dropdowns = document.getElementsByClassName("dropdown-content");
+        document.getElementById('addQuestionDropdown').classList.remove('show');
+      }
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,162 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Face ID Registration</title>
+  <link rel="stylesheet" href="{% static 'css/globals.css' %}">
+  <!-- Load Face API script directly from static assets -->
+  <script src="{% static 'js/face-api.js' %}"></script>
+</head>
+<body class="bg-gradient">
+  <div class="page-container" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh;">
+    
+    <div style="width: 100%; max-width: 600px; display: flex; justify-content: flex-start; margin-bottom: 1rem;">
+       <a href="{% url 'student_dashboard' %}" class="btn btn-secondary" style="padding: 0.5rem 1rem;">
+         &larr; Back to Dashboard
+       </a>
+    </div>
+
+    <div class="glass-panel animate-fade-in" style="width: 100%; max-width: 600px; text-align: center;">
+      <h2 style="font-size: 2rem; margin-bottom: 0.5rem; font-weight: 700;">Face ID Registration</h2>
+      <p id="statusMessage" style="color: var(--text-secondary); margin-bottom: 2rem;">Loading face detection models...</p>
+      
+      <div id="videoContainer" style="position: relative; width: 100%; aspect-ratio: 4/3; background-color: #000; border-radius: var(--radius); overflow: hidden; margin-bottom: 2rem; border: 2px solid var(--surface-border);">
+        <video id="webcam" autoplay muted playsinline style="width: 100%; height: 100%; object-fit: cover;"></video>
+        
+        <div id="scanOverlay" style="display: none; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(59, 130, 246, 0.2); border: 4px solid var(--primary); animation: pulse 1.5s infinite;"></div>
+        
+        <div id="successOverlay" style="display: none; position: absolute; top: 0; left: 0; right: 0; bottom: 0; align-items: center; justify-content: center; background: rgba(16, 185, 129, 0.4);">
+          <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        </div>
+
+        <div id="errorOverlay" style="display: none; position: absolute; top: 0; left: 0; right: 0; bottom: 0; align-items: center; justify-content: center; background: rgba(239, 68, 68, 0.4);">
+          <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        </div>
+      </div>
+      
+      <div style="display: flex; gap: 1rem; justify-content: center;">
+        <button id="captureBtn" class="btn btn-primary" disabled style="opacity: 0.5; width: 200px;">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" style="margin-right: 0.5rem; display: inline-block; vertical-align: middle;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+          <span id="btnText">Loading...</span>
+        </button>
+      </div>
+    </div>
+    <style>
+      @keyframes pulse {
+        0% { box-shadow: inset 0 0 0 0 rgba(59, 130, 246, 0.7); }
+        50% { box-shadow: inset 0 0 0 20px rgba(59, 130, 246, 0); }
+        100% { box-shadow: inset 0 0 0 0 rgba(59, 130, 246, 0); }
+      }
+    </style>
+
+    <script>
+      const CSRF_TOKEN = '{{ csrf_token }}';
+      const MODELS_URL = "{% static 'models' %}";
+      
+      const video = document.getElementById('webcam');
+      const statusMsg = document.getElementById('statusMessage');
+      const captureBtn = document.getElementById('captureBtn');
+      const btnText = document.getElementById('btnText');
+      
+      const scanOverlay = document.getElementById('scanOverlay');
+      const successOverlay = document.getElementById('successOverlay');
+      const errorOverlay = document.getElementById('errorOverlay');
+
+      async function initModels() {
+        try {
+          await Promise.all([
+            faceapi.nets.tinyFaceDetector.loadFromUri(MODELS_URL),
+            faceapi.nets.faceLandmark68Net.loadFromUri(MODELS_URL),
+            faceapi.nets.faceRecognitionNet.loadFromUri(MODELS_URL)
+          ]);
+          statusMsg.textContent = "Models loaded. Please allow camera access.";
+          startCamera();
+        } catch (err) {
+          console.error("Error loading models", err);
+          statusMsg.textContent = "Failed to load facial recognition models.";
+          errorOverlay.style.display = 'flex';
+        }
+      }
+
+      async function startCamera() {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+          video.srcObject = stream;
+          
+          captureBtn.disabled = false;
+          captureBtn.style.opacity = '1';
+          btnText.textContent = "Capture Face";
+          statusMsg.textContent = "Ready to scan. Please position your face in the frame.";
+          
+        } catch (err) {
+          console.error(err);
+          errorOverlay.style.display = 'flex';
+          if (err.name === "NotReadableError") {
+            statusMsg.textContent = "Camera is currently in use by another application. Please close it.";
+          } else {
+            statusMsg.textContent = "Camera access denied. Please allow camera access in your browser.";
+          }
+        }
+      }
+
+      captureBtn.addEventListener('click', async () => {
+        captureBtn.disabled = true;
+        btnText.textContent = "Scanning...";
+        statusMsg.textContent = "Analyzing facial features... Please hold still.";
+        scanOverlay.style.display = 'block';
+        
+        try {
+          const detection = await faceapi.detectSingleFace(video, new faceapi.TinyFaceDetectorOptions())
+            .withFaceLandmarks()
+            .withFaceDescriptor();
+            
+          scanOverlay.style.display = 'none';
+
+          if (detection) {
+            const descriptorArray = Array.from(detection.descriptor);
+            
+            // Send to Django Backend
+            const response = await fetch("{% url 'student_register_face' %}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': CSRF_TOKEN
+                },
+                body: JSON.stringify({ descriptor: descriptorArray })
+            });
+
+            if (response.ok) {
+                successOverlay.style.display = 'flex';
+                statusMsg.textContent = "Face registered successfully! You can now use Face ID for attendance.";
+                btnText.textContent = "Registration Complete";
+            } else {
+                throw new Error("Failed to save to database");
+            }
+          } else {
+            errorOverlay.style.display = 'flex';
+            statusMsg.textContent = "No face detected. Please ensure your face is clearly visible.";
+            setTimeout(() => {
+              errorOverlay.style.display = 'none';
+              statusMsg.textContent = "Ready to scan. Please position your face in the frame.";
+              captureBtn.disabled = false;
+              btnText.textContent = "Try Again";
+            }, 3000);
+          }
+        } catch (err) {
+          console.error(err);
+          scanOverlay.style.display = 'none';
+          errorOverlay.style.display = 'flex';
+          statusMsg.textContent = "An error occurred during scanning. Please try again.";
+          captureBtn.disabled = false;
+          btnText.textContent = "Try Again";
+        }
+      });
+
+      // Start the process
+      initModels();
+    </script>
+  </div>
+</body>
+</html>
