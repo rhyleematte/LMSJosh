@@ -1,0 +1,90 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ classroom.name }} | Ignite LMS</title>
+  <link rel="stylesheet" href="{% static 'css/globals.css' %}">
+</head>
+<body class="bg-gradient">
+  <div class="page-container" style="max-width: 1000px; padding-top: 2rem;">
+    
+    <div style="margin-bottom: 1.5rem;">
+      <a href="{% url 'teacher_dashboard' %}" class="btn btn-secondary" style="padding: 0.5rem 1rem;">
+        &larr; Back to Dashboard
+      </a>
+    </div>
+
+    <!-- Class Header & Join Code -->
+    <header class="glass-panel" style="margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: flex-start;">
+      <div>
+        <h1 style="font-size: 2rem; font-weight: 700; margin-bottom: 0.5rem;">{{ classroom.name }}</h1>
+        <p style="color: var(--text-secondary);">Instructor: {{ classroom.teacher.first_name }} {{ classroom.teacher.last_name }}</p>
+      </div>
+      
+      <div style="text-align: right; background: rgba(59, 130, 246, 0.1); border: 1px solid var(--primary); padding: 1rem 1.5rem; border-radius: var(--radius);">
+        <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.25rem;">Student Join Code</p>
+        <div style="font-family: monospace; font-size: 2rem; font-weight: 800; color: var(--primary); letter-spacing: 0.25rem;">
+          {{ classroom.join_code }}
+        </div>
+      </div>
+    </header>
+
+    <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 2rem;">
+      
+      <!-- Left Column: Activities -->
+      <div>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+            <h2 style="font-size: 1.25rem; font-weight: 600;">Class Activities</h2>
+            <a href="{% url 'teacher_create_activity' %}?class_id={{ classroom.id }}" class="btn btn-primary" style="padding: 0.4rem 0.8rem; font-size: 0.875rem;">+ New Activity</a>
+        </div>
+        
+        <div class="glass-panel" style="padding: 0;">
+          {% if activities %}
+            <ul style="list-style: none; padding: 0; margin: 0;">
+              {% for activity in activities %}
+              <li style="border-bottom: 1px solid var(--surface-border); padding: 1rem;">
+                <h3 style="font-weight: 600; margin-bottom: 0.25rem;">{{ activity.title }}</h3>
+                <p style="font-size: 0.875rem; color: var(--text-secondary);">Created: {{ activity.created_at|date:"M d, Y" }}</p>
+              </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <div style="padding: 2rem; text-align: center; color: var(--text-secondary);">
+              <p>No activities have been created for this class yet.</p>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Right Column: Students -->
+      <div>
+        <h2 style="font-size: 1.25rem; font-weight: 600; margin-bottom: 1rem;">Enrolled Students ({{ students.count }})</h2>
+        <div class="glass-panel" style="padding: 0;">
+          {% if students %}
+            <ul style="list-style: none; padding: 0; margin: 0;">
+              {% for student in students %}
+              <li style="border-bottom: 1px solid var(--surface-border); padding: 0.75rem 1rem; display: flex; align-items: center; gap: 0.75rem;">
+                <div style="width: 32px; height: 32px; border-radius: 50%; background: var(--accent); display: flex; align-items: center; justify-content: center; font-weight: bold; color: white; font-size: 0.8rem;">
+                    {{ student.first_name|first|upper }}
+                </div>
+                <div>
+                  <p style="font-weight: 500; font-size: 0.9rem; margin: 0;">{{ student.first_name }} {{ student.last_name }}</p>
+                  <p style="font-size: 0.75rem; color: var(--text-secondary); margin: 0;">{{ student.student_id }}</p>
+                </div>
+              </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <div style="padding: 1.5rem; text-align: center; color: var(--text-secondary); font-size: 0.875rem;">
+              <p>Share the join code above to invite students.</p>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+      
+    </div>
+  </div>
+</body>
+</html>

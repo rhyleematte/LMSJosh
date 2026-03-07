@@ -22,7 +22,7 @@
       <p id="statusMessage" style="color: var(--text-secondary); margin-bottom: 2rem;">Loading AI models...</p>
       
       <div id="videoContainer" style="position: relative; width: 100%; aspect-ratio: 4/3; background-color: #000; border-radius: var(--radius); overflow: hidden; margin-bottom: 2rem; border: 2px solid var(--surface-border);">
-        <video id="webcam" autoplay muted playsinline style="width: 100%; height: 100%; object-fit: cover;"></video>
+        <video id="webcam" autoplay muted playsinline style="width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); -webkit-transform: scaleX(-1);"></video>
         
         <div id="scanOverlay" style="display: none; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(59, 130, 246, 0.2); border: 4px solid var(--primary); animation: pulse 1.5s infinite;"></div>
         
@@ -58,7 +58,7 @@
       // We pass the registered array from Django context
       
       const rawUserDescriptorStr = "{{ request.user.face_descriptor|escapejs }}";
-      const rawUserDescriptor = rawUserDescriptorStr ? JSON.parse(rawUserDescriptorStr) : null;
+      const rawUserDescriptor = rawUserDescriptorStr && rawUserDescriptorStr !== "None" ? JSON.parse(rawUserDescriptorStr) : null;
       
       const video = document.getElementById('webcam');
       const statusMsg = document.getElementById('statusMessage');

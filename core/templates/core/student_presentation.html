@@ -1,0 +1,111 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Live Class | Ignite LMS</title>
+  <link rel="stylesheet" href="{% static 'css/globals.css' %}">
+  <style>
+    @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+  </style>
+</head>
+<body class="bg-gradient">
+  <div class="page-container" style="max-width: 1000px; padding-top: 2rem;">
+    <header class="header-nav" style="border-radius: var(--radius); margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: center;">
+      <div style="display: flex; align-items: center; gap: 1rem;">
+        <a href="{% url 'student_dashboard' %}" class="btn btn-secondary" style="padding: 0.5rem; display: flex; align-items: center; justify-content: center; text-decoration: none;">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+        </a>
+        <h1 style="font-size: 1.5rem; font-weight: 600;">Live Class</h1>
+      </div>
+      
+      <div id="status-live" style="display: none; align-items: center; gap: 0.5rem; color: var(--success); font-weight: 500; background: rgba(16, 185, 129, 0.1); padding: 0.5rem 1rem; border-radius: 99px;">
+        <div style="width: 8px; height: 8px; border-radius: 50%; background: var(--success); animation: pulse 2s infinite;"></div>
+        LIVE SESSION IN PROGRESS
+      </div>
+      
+      <div id="status-waiting" style="display: flex; align-items: center; gap: 0.5rem; color: var(--text-secondary); font-weight: 500; background: rgba(255, 255, 255, 0.05); padding: 0.5rem 1rem; border-radius: 99px;">
+        WAITING FOR TEACHER
+      </div>
+    </header>
+
+    <div id="presentation-view" class="glass-panel" style="display: none; aspect-ratio: 16/9; flex-direction: column; padding: 3rem; position: relative; overflow: hidden; box-shadow: 0 0 40px rgba(59, 130, 246, 0.2); border: 1px solid rgba(59, 130, 246, 0.5);">
+      <h2 id="slide-title" style="font-size: 3.5rem; font-weight: 700; margin-bottom: 2rem; background: linear-gradient(to right, #fff, #94a3b8); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+        Title
+      </h2>
+      <p id="slide-content" style="font-size: 1.75rem; color: var(--text-secondary); line-height: 1.6;">
+        Content
+      </p>
+      
+      <div id="slide-number" style="position: absolute; bottom: 2rem; right: 3rem; font-size: 1.25rem; color: rgba(255,255,255,0.3); font-weight: 600;">
+        1 / 3
+      </div>
+    </div>
+    
+    <div id="idle-view" class="glass-panel" style="display: flex; aspect-ratio: 16/9; flex-direction: column; align-items: center; justify-content: center; text-align: center;">
+      <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--text-secondary); margin-bottom: 1.5rem; opacity: 0.5;"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+      <h2 style="font-size: 2rem; margin-bottom: 1rem; font-weight: 600;">No Active Presentation</h2>
+      <p style="color: var(--text-secondary); font-size: 1.25rem; max-width: 500px;">
+        Your teacher hasn't started the live class yet. The presentation will automatically appear here once it begins.
+      </p>
+    </div>
+      
+  </div>
+
+  <script>
+    const slides = [
+      { title: "Introduction to Physics", content: "Physics is the natural science that studies matter, its fundamental constituents, its motion and behavior through space and time." },
+      { title: "Classical Mechanics", content: "Classical mechanics is a physical theory describing the motion of macroscopic objects, from projectiles to parts of machinery, and astronomical objects." },
+      { title: "Quantum Physics", content: "Quantum mechanics is a fundamental theory in physics that provides a description of the physical properties of nature at the scale of atoms and subatomic particles." }
+    ];
+
+    let socket = null;
+    let isPresenting = false;
+    let currentSlide = 0;
+
+    // Connect WebSocket
+    const protocol = window.location.protocol === 'https:' ? 'wss://' : 'ws://';
+    const wsUrl = protocol + window.location.host + '/ws/presentation/{{ classroom.id }}/';
+    socket = new WebSocket(wsUrl);
+
+    socket.onmessage = function(e) {
+        const data = JSON.parse(e.data);
+        if (data.type === 'presentation_state') {
+            isPresenting = data.isPresenting;
+            currentSlide = data.currentSlide;
+            updateUI();
+        }
+    };
+
+    function updateUI() {
+        const statusLive = document.getElementById('status-live');
+        const statusWaiting = document.getElementById('status-waiting');
+        const presentationView = document.getElementById('presentation-view');
+        const idleView = document.getElementById('idle-view');
+        
+        if (isPresenting) {
+            statusLive.style.display = 'flex';
+            statusWaiting.style.display = 'none';
+            presentationView.style.display = 'flex';
+            idleView.style.display = 'none';
+            
+            // Slide Content
+            if (slides[currentSlide]) {
+                document.getElementById('slide-title').innerText = slides[currentSlide].title;
+                document.getElementById('slide-content').innerText = slides[currentSlide].content;
+                document.getElementById('slide-number').innerText = (currentSlide + 1) + " / " + slides.length;
+            }
+        } else {
+            statusLive.style.display = 'none';
+            statusWaiting.style.display = 'flex';
+            presentationView.style.display = 'none';
+            idleView.style.display = 'flex';
+        }
+    }
+
+    // Initialize UI
+    updateUI();
+  </script>
+</body>
+</html>

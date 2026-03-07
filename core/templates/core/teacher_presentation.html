@@ -1,0 +1,200 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Live Presentation Central | Ignite LMS</title>
+  <link rel="stylesheet" href="{% static 'css/globals.css' %}">
+  <style>
+    @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+    .slide-preview {
+        padding: 1rem;
+        background: var(--surface);
+        border: 2px solid var(--surface-border);
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    .slide-preview.active {
+        background: rgba(59, 130, 246, 0.2);
+        border-color: var(--primary);
+    }
+  </style>
+</head>
+<body class="bg-gradient">
+  <div class="page-container" style="max-width: 1000px; padding-top: 2rem;">
+    <header class="header-nav" style="border-radius: var(--radius); margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: center;">
+      <div style="display: flex; align-items: center; gap: 1rem;">
+        <a href="{% url 'teacher_dashboard' %}" class="btn btn-secondary" style="padding: 0.5rem; display: flex; align-items: center; justify-content: center; text-decoration: none;">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+        </a>
+        <h1 style="font-size: 1.5rem; font-weight: 600;">Live Presentation Central</h1>
+      </div>
+      
+      <div style="display: flex; gap: 1rem; align-items: center;">
+        <div id="live-indicator" style="display: none; align-items: center; gap: 0.5rem; color: var(--success); font-weight: 500; background: rgba(16, 185, 129, 0.1); padding: 0.5rem 1rem; border-radius: 99px;">
+          <div style="width: 8px; height: 8px; border-radius: 50%; background: var(--success); animation: pulse 2s infinite;"></div>
+          LIVE
+          <span style="display: flex; align-items: center; gap: 0.25rem; margin-left: 0.5rem; color: var(--text-secondary);">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <span id="connected-users">1</span>
+          </span>
+        </div>
+        
+        <button id="broadcast-btn" onclick="togglePresentation()" class="btn btn-primary">
+          <svg id="play-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 0.5rem;"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          <svg id="stop-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 0.5rem; display: none;"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/></svg>
+          <span id="broadcast-btn-text">Start Live Session</span>
+        </button>
+      </div>
+    </header>
+
+    <div style="display: flex; gap: 2rem;">
+      <div style="flex: 1;">
+        <div class="glass-panel" style="aspect-ratio: 16/9; display: flex; flex-direction: column; padding: 3rem; position: relative; overflow: hidden;">
+          <h2 id="slide-title" style="font-size: 3rem; font-weight: 700; margin-bottom: 2rem; background: linear-gradient(to right, #fff, #94a3b8); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+            Title
+          </h2>
+          <p id="slide-content" style="font-size: 1.5rem; color: var(--text-secondary); line-height: 1.6;">
+            Content
+          </p>
+          
+          <div id="slide-number" style="position: absolute; bottom: 2rem; right: 3rem; font-size: 1.25rem; color: var(--text-secondary); font-weight: 600;">
+            1 / 3
+          </div>
+        </div>
+        
+        <div style="display: flex; justify-content: center; gap: 1rem; margin-top: 2rem;">
+          <button id="prev-btn" class="btn btn-secondary" onclick="changeSlide(currentSlide - 1)">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg> Previous Slide
+          </button>
+          <button id="next-btn" class="btn btn-primary" onclick="changeSlide(currentSlide + 1)">
+            Next Slide <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+        </div>
+      </div>
+      
+      <div style="width: 250px; display: flex; flex-direction: column; gap: 1rem;" id="previews-container">
+         <h3 style="font-size: 1.125rem; font-weight: 600; color: var(--text-secondary);">Slide Previews</h3>
+         <!-- Slide previews injected by JS -->
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const slides = [
+      { title: "Introduction to Physics", content: "Physics is the natural science that studies matter, its fundamental constituents, its motion and behavior through space and time." },
+      { title: "Classical Mechanics", content: "Classical mechanics is a physical theory describing the motion of macroscopic objects, from projectiles to parts of machinery, and astronomical objects." },
+      { title: "Quantum Physics", content: "Quantum mechanics is a fundamental theory in physics that provides a description of the physical properties of nature at the scale of atoms and subatomic particles." }
+    ];
+
+    let socket = null;
+    let isPresenting = false;
+    let currentSlide = 0;
+    let connectedUsersCount = 1;
+
+    // Connect WebSocket
+    const protocol = window.location.protocol === 'https:' ? 'wss://' : 'ws://';
+    const wsUrl = protocol + window.location.host + '/ws/presentation/{{ classroom.id }}/';
+    socket = new WebSocket(wsUrl);
+
+    socket.onmessage = function(e) {
+        const data = JSON.parse(e.data);
+        if (data.type === 'presentation_state') {
+            isPresenting = data.isPresenting;
+            currentSlide = data.currentSlide;
+            updateUI();
+        }
+    };
+
+    // Fake users joining during presentation
+    setInterval(() => {
+        if (isPresenting) {
+            connectedUsersCount = Math.min(connectedUsersCount + (Math.random() > 0.5 ? 1 : 0), 25);
+            document.getElementById('connected-users').innerText = connectedUsersCount;
+        }
+    }, 3000);
+
+    function togglePresentation() {
+        if (!socket) return;
+        if (isPresenting) {
+            socket.send(JSON.stringify({ action: 'stop_presentation' }));
+        } else {
+            socket.send(JSON.stringify({ action: 'start_presentation' }));
+        }
+    }
+
+    function changeSlide(index) {
+        let newIndex = Math.max(0, Math.min(index, slides.length - 1));
+        if (socket && isPresenting) {
+            socket.send(JSON.stringify({ action: 'change_slide', slideIndex: newIndex }));
+        } else {
+            currentSlide = newIndex;
+            updateUI();
+        }
+    }
+
+    function renderPreviews() {
+        const container = document.getElementById('previews-container');
+        // keep only the h3
+        while (container.childNodes.length > 2) {
+            container.removeChild(container.lastChild);
+        }
+        
+        slides.forEach((s, idx) => {
+            const div = document.createElement('div');
+            div.className = 'slide-preview' + (idx === currentSlide ? ' active' : '');
+            div.onclick = () => changeSlide(idx);
+            
+            div.innerHTML = `
+               <div style="font-size: 0.875rem; font-weight: 600; margin-bottom: 0.25rem;">Slide ${idx + 1}</div>
+               <div style="font-size: 0.75rem; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${s.title}</div>
+            `;
+            container.appendChild(div);
+        });
+    }
+
+    function updateUI() {
+        // Broadcast button
+        const btn = document.getElementById('broadcast-btn');
+        const btnText = document.getElementById('broadcast-btn-text');
+        const playIcon = document.getElementById('play-icon');
+        const stopIcon = document.getElementById('stop-icon');
+        const liveIndicator = document.getElementById('live-indicator');
+        
+        if (isPresenting) {
+            btn.style.background = 'rgba(239, 68, 68, 0.2)';
+            btn.style.color = 'var(--danger)';
+            btn.style.border = '1px solid var(--danger)';
+            btnText.innerText = "Stop Broadcast";
+            playIcon.style.display = 'none';
+            stopIcon.style.display = 'inline';
+            liveIndicator.style.display = 'flex';
+        } else {
+            btn.style.background = 'var(--primary)';
+            btn.style.color = 'white';
+            btn.style.border = 'none';
+            btnText.innerText = "Start Live Session";
+            playIcon.style.display = 'inline';
+            stopIcon.style.display = 'none';
+            liveIndicator.style.display = 'none';
+        }
+
+        // Slide Content
+        document.getElementById('slide-title').innerText = slides[currentSlide].title;
+        document.getElementById('slide-content').innerText = slides[currentSlide].content;
+        document.getElementById('slide-number').innerText = (currentSlide + 1) + " / " + slides.length;
+        
+        // Buttons
+        document.getElementById('prev-btn').disabled = currentSlide === 0;
+        document.getElementById('next-btn').disabled = currentSlide === slides.length - 1;
+        
+        renderPreviews();
+    }
+
+    // Initialize UI
+    updateUI();
+  </script>
+</body>
+</html>

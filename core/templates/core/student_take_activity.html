@@ -1,0 +1,163 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ activity.title }} | Ignite LMS</title>
+  <link rel="stylesheet" href="{% static 'css/globals.css' %}">
+  <style>
+    .question-section { display: none; }
+    .question-section.active { display: block; }
+    .option-btn {
+        text-align: left;
+        padding: 1.25rem;
+        border-radius: 12px;
+        background: rgba(255,255,255,0.05);
+        border: 2px solid transparent;
+        color: var(--text-primary);
+        cursor: pointer;
+        font-size: 1.125rem;
+        transition: all 0.2s ease;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        width: 100%;
+        margin-bottom: 1rem;
+    }
+    .option-btn.selected {
+        background: rgba(59, 130, 246, 0.2);
+        border-color: var(--primary);
+    }
+    .radio-circle {
+        width: 24px; height: 24px; border-radius: 50%;
+        border: 2px solid var(--text-secondary);
+        display: flex; align-items: center; justify-content: center;
+        background: transparent;
+    }
+    .option-btn.selected .radio-circle {
+        border-color: var(--primary);
+        background: var(--primary);
+    }
+    .radio-circle-inner {
+        width: 10px; height: 10px; border-radius: 50%; background: white;
+        display: none;
+    }
+    .option-btn.selected .radio-circle-inner {
+        display: block;
+    }
+  </style>
+</head>
+<body class="bg-gradient">
+  <div class="page-container" style="max-width: 800px; padding-top: 2rem;">
+    <header class="header-nav" style="border-radius: var(--radius); margin-bottom: 2rem;">
+      <div style="display: flex; align-items: center; justify-content: space-between; width: 100%;">
+        <div style="display: flex; align-items: center; gap: 1rem;">
+          <a href="{% url 'student_activities' %}" class="btn btn-secondary" style="padding: 0.5rem; text-decoration: none; display: flex;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+          </a>
+          <h1 style="font-size: 1.25rem; font-weight: 600;">{{ activity.title }}</h1>
+        </div>
+        <div style="color: var(--text-secondary); font-weight: 500;" id="progress-indicator">
+          Question 1 of {{ activity.content|length }}
+        </div>
+      </div>
+    </header>
+
+    <div class="glass-panel">
+      <form id="activity-form" method="POST">
+        {% csrf_token %}
+        
+        {% for question in activity.content %}
+        <div class="question-section {% if forloop.first %}active{% endif %}" id="question-{{ forloop.counter0 }}">
+            <h2 style="font-size: 1.5rem; margin-bottom: 2rem; font-weight: 500; line-height: 1.4;">
+              {{ question.text|default:question.question }}
+            </h2>
+            
+            <input type="hidden" name="question_{{ forloop.counter0 }}" id="input-{{ forloop.counter0 }}" value="">
+            
+            {% if question.type == 'matching' %}
+            <div style="display: flex; flex-direction: column;">
+               <select class="input-field" onchange="document.getElementById('input-{{ forloop.counter0 }}').value = this.value; document.getElementById('next-btn-{{ forloop.counter0 }}').disabled = false;" style="padding: 1rem; margin-bottom: 2rem; background: rgba(0,0,0,0.2); border: 1px solid var(--surface-border); border-radius: 8px; color: var(--text-primary); font-size: 1.125rem; width: 100%;">
+                  <option value="" disabled selected>Select matching answer...</option>
+                  {% for opt in question.options %}
+                  <option value="{{ opt|escapejs }}">{{ opt }}</option>
+                  {% endfor %}
+               </select>
+            </div>
+            {% elif question.type == 'identification' %}
+            <div style="display: flex; flex-direction: column;">
+               <input type="text" class="input-field" placeholder="Type your answer here..." oninput="document.getElementById('input-{{ forloop.counter0 }}').value = this.value; document.getElementById('next-btn-{{ forloop.counter0 }}').disabled = (this.value.trim() === '');" style="padding: 1.25rem; font-size: 1.125rem; margin-bottom: 2rem; width: 100%;" autocomplete="off">
+            </div>
+            {% else %}
+            <div style="display: flex; flex-direction: column;">
+              {% for opt in question.options %}
+              <div class="option-btn" onclick="selectOption({{ forloop.parentloop.counter0 }}, '{{ opt|escapejs }}', this)">
+                <div class="radio-circle"><div class="radio-circle-inner"></div></div>
+                {{ opt }}
+              </div>
+              {% endfor %}
+            </div>
+            {% endif %}
+            
+            <div style="display: flex; justify-content: space-between; margin-top: 2rem; padding-top: 2rem; border-top: 1px solid var(--surface-border);">
+               <button type="button" class="btn btn-secondary" onclick="prevQuestion({{ forloop.counter0 }})" {% if forloop.first %}style="opacity: 0.5" disabled{% endif %}>
+                 Previous
+               </button>
+               
+               {% if forloop.last %}
+               <button type="submit" class="btn btn-primary" id="next-btn-{{ forloop.counter0 }}" disabled>
+                 Submit Activity
+               </button>
+               {% else %}
+               <button type="button" class="btn btn-primary" id="next-btn-{{ forloop.counter0 }}" onclick="nextQuestion({{ forloop.counter0 }})" disabled>
+                 Next Question
+               </button>
+               {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+        
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const totalQuestions = {{ activity.content|length }};
+    
+    function selectOption(qIndex, value, element) {
+        // Set the hidden input value
+        document.getElementById('input-' + qIndex).value = value;
+        
+        // Remove selected class from all options in this question
+        const questionDiv = document.getElementById('question-' + qIndex);
+        const options = questionDiv.querySelectorAll('.option-btn');
+        options.forEach(opt => opt.classList.remove('selected'));
+        
+        // Add selected class to the clicked option
+        element.classList.add('selected');
+        
+        // Enable next/submit button
+        document.getElementById('next-btn-' + qIndex).disabled = false;
+    }
+    
+    function showQuestion(index) {
+        document.querySelectorAll('.question-section').forEach(el => el.classList.remove('active'));
+        document.getElementById('question-' + index).classList.add('active');
+        document.getElementById('progress-indicator').innerText = `Question ${index + 1} of ${totalQuestions}`;
+    }
+    
+    function nextQuestion(currentIndex) {
+        if (currentIndex < totalQuestions - 1) {
+            showQuestion(currentIndex + 1);
+        }
+    }
+    
+    function prevQuestion(currentIndex) {
+        if (currentIndex > 0) {
+            showQuestion(currentIndex - 1);
+        }
+    }
+  </script>
+</body>
+</html>

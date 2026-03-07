@@ -25,12 +25,21 @@ SECRET_KEY = 'django-insecure-kv3u*9jl9ofbavl9=f)57=@s@gor^=7$t*y8)o^g@k(dsno(=z
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ['*']
 
 
 # Application definition
 
+ASGI_APPLICATION = "lms_core.asgi.application"
+
+CHANNEL_LAYERS = {
+    "default": {
+        "BACKEND": "channels.layers.InMemoryChannelLayer"
+    }
+}
+
 INSTALLED_APPS = [
+    'daphne',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -40,6 +49,8 @@ INSTALLED_APPS = [
     
     'rest_framework',
     'corsheaders',
+    'channels',
+    'sslserver',
     
     'core',
 ]

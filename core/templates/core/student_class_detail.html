@@ -1,0 +1,88 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ classroom.name }} | Ignite LMS</title>
+  <link rel="stylesheet" href="{% static 'css/globals.css' %}">
+</head>
+<body class="bg-gradient">
+  <div class="page-container" style="max-width: 800px; padding-top: 2rem;">
+    
+    <div style="margin-bottom: 1.5rem;">
+      <a href="{% url 'student_dashboard' %}" class="btn btn-secondary" style="padding: 0.5rem 1rem;">
+        &larr; Back to Dashboard
+      </a>
+    </div>
+
+    <!-- Class Header -->
+    <header class="glass-panel" style="margin-bottom: 2rem;">
+      <h1 style="font-size: 2rem; font-weight: 700; margin-bottom: 0.5rem;">{{ classroom.name }}</h1>
+      <p style="color: var(--text-secondary);">Instructor: {{ classroom.teacher.first_name }} {{ classroom.teacher.last_name }}</p>
+    </header>
+
+    <div style="display: grid; gap: 2rem;">
+      
+      <!-- Live Presentation Status -->
+      <a href="{% url 'student_presentation' %}?class_id={{ classroom.id }}" class="glass-panel" style="display: flex; align-items: center; justify-content: space-between; text-decoration: none; color: inherit; transition: transform 0.2s; border: 1px solid var(--success);">
+        <div style="display: flex; align-items: center; gap: 1rem;">
+          <div style="width: 48px; height: 48px; background: rgba(16, 185, 129, 0.1); border-radius: 12px; display: flex; align-items: center; justify-content: center; color: var(--success);">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+          </div>
+          <div>
+            <h3 style="font-weight: 600; font-size: 1.125rem;">Live Broadcast Room</h3>
+            <p style="color: var(--text-secondary); font-size: 0.875rem; margin: 0;">Join to watch your teacher's live presentation.</p>
+          </div>
+        </div>
+        <div style="color: var(--success); font-weight: 600;">
+          Enter &rarr;
+        </div>
+      </a>
+
+      <!-- Activities List -->
+      <div>
+        <h2 style="font-size: 1.25rem; font-weight: 600; margin-bottom: 1rem;">Class Activities</h2>
+        
+        <div class="glass-panel" style="padding: 0;">
+          {% if activities %}
+            <ul style="list-style: none; padding: 0; margin: 0;">
+              {% for activity in activities %}
+              <li style="border-bottom: 1px solid var(--surface-border); padding: 1.5rem;">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                    <div>
+                        <h3 style="font-weight: 600; font-size: 1.125rem; margin-bottom: 0.25rem;">{{ activity.title }}</h3>
+                        <p style="font-size: 0.875rem; color: var(--text-secondary); margin-bottom: 1rem;">Posted: {{ activity.created_at|date:"M d, Y" }}</p>
+                    </div>
+                    {% if activity.student_submission %}
+                        <div style="background: rgba(16, 185, 129, 0.1); color: var(--success); padding: 0.5rem 1rem; border-radius: 20px; font-weight: 600; font-size: 0.875rem;">
+                            Score: {{ activity.student_submission.score }}%
+                        </div>
+                    {% else %}
+                        <div style="background: rgba(239, 68, 68, 0.1); color: var(--error); padding: 0.25rem 0.75rem; border-radius: 12px; font-weight: 600; font-size: 0.75rem;">
+                            Pending
+                        </div>
+                    {% endif %}
+                </div>
+                
+                {% if not activity.student_submission %}
+                <div style="margin-top: 1rem;">
+                    <a href="{% url 'student_take_activity' activity.id %}" class="btn btn-primary" style="padding: 0.5rem 1rem; font-size: 0.875rem;">Start Activity</a>
+                </div>
+                {% endif %}
+              </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <div style="padding: 3rem; text-align: center; color: var(--text-secondary);">
+              <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" style="margin: 0 auto 1rem auto; opacity: 0.5;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+              <p>No activities have been created for this class yet.</p>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+      
+    </div>
+  </div>
+</body>
+</html>

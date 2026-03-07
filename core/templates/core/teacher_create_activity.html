@@ -42,6 +42,11 @@
             <label class="input-label" for="description">Description (Optional)</label>
             <textarea id="description" name="description" class="input-field" rows="3" placeholder="Brief instructions for the students"></textarea>
           </div>
+
+          <!-- If accessed from a specific class -->
+          {% if request.GET.class_id %}
+            <input type="hidden" name="class_id" value="{{ request.GET.class_id }}">
+          {% endif %}
           
           <!-- Hidden input to store JSON content -->
           <input type="hidden" name="content" id="contentJson">
@@ -56,6 +61,7 @@
                 <div id="addQuestionDropdown" style="display: none; position: absolute; right: 0; top: 100%; margin-top: 0.5rem; background: var(--surface); border: 1px solid var(--surface-border); border-radius: 8px; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5); z-index: 50; width: max-content; overflow: hidden;">
                   <button type="button" onclick="addQuestion('multiple-choice')" style="display: block; width: 100%; padding: 0.75rem 1rem; text-align: left; background: none; border: none; color: white; cursor: pointer;">Multiple Choice</button>
                   <button type="button" onclick="addQuestion('true-false')" style="display: block; width: 100%; padding: 0.75rem 1rem; text-align: left; background: none; border: none; color: white; cursor: pointer; border-top: 1px solid var(--surface-border);">True / False</button>
+                  <button type="button" onclick="addQuestion('matching')" style="display: block; width: 100%; padding: 0.75rem 1rem; text-align: left; background: none; border: none; color: white; cursor: pointer; border-top: 1px solid var(--surface-border);">Matching Type</button>
                   <button type="button" onclick="addQuestion('identification')" style="display: block; width: 100%; padding: 0.75rem 1rem; text-align: left; background: none; border: none; color: white; cursor: pointer; border-top: 1px solid var(--surface-border);">Identification</button>
                 </div>
               </div>
@@ -86,14 +92,14 @@
         </div>
         
         <p style="color: var(--text-secondary); font-size: 0.875rem; margin-bottom: 1.5rem;">
-          Drag and drop a PDF or text document. The AI will read the material and automatically construct a quiz for you.
+          Drag and drop a PDF, Word, CSV, or XML document. The system will automatically construct a quiz for you.
         </p>
 
         <div id="dropZone" style="border: 2px dashed var(--surface-border); border-radius: var(--radius); padding: 2rem 1rem; text-align: center; transition: all 0.2s; cursor: pointer; margin-bottom: 1.5rem; background: rgba(0,0,0,0.2);">
           <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" style="margin: 0 auto 1rem auto; color: var(--text-secondary);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
           <p style="font-size: 0.875rem; font-weight: 500; margin-bottom: 0.25rem;">Drag document here or click to upload</p>
-          <p style="font-size: 0.75rem; color: var(--text-secondary);">Supports PDF, DOCX, TXT</p>
-          <input type="file" id="fileInput" style="display: none;" accept=".pdf,.doc,.docx,.txt">
+          <p style="font-size: 0.75rem; color: var(--text-secondary);">Supports PDF, DOCX, TXT, CSV, XML</p>
+          <input type="file" id="fileInput" style="display: none;" accept=".pdf,.doc,.docx,.txt,.csv,.xml">
         </div>
 
         <button id="generateBtn" type="button" class="btn btn-primary" style="width: 100%; background: linear-gradient(135deg, var(--accent), #7c3aed);" disabled>
@@ -189,6 +195,13 @@
                 </label>
               </div>
             `;
+        } else if (q.type === 'matching') {
+            card.innerHTML += `
+              <div>
+                 <label class="input-label" style="font-size: 0.75rem;">Match Answer (Dropbox Match)</label>
+                 <input type="text" class="input-field" placeholder="Corresponding match (e.g. Data Science)" value="${q.correct_answer || ''}" onchange="updateCorrectOptionText(${index}, this.value)">
+              </div>
+            `;
         } else if (q.type === 'identification') {
             card.innerHTML += `
               <div>
@@ -211,7 +224,7 @@
         newQuestion.correct_answer = 0;
       } else if (type === 'true-false') {
         newQuestion.correct_answer = 'True';
-      } else if (type === 'identification') {
+      } else if (type === 'matching' || type === 'identification') {
         newQuestion.correct_answer = '';
       }
       
@@ -238,48 +251,89 @@
       return true;
     }
 
-    // AI Generation Mock
+    // AI Generation
     const dropZone = document.getElementById('dropZone');
     const fileInput = document.getElementById('fileInput');
     const generateBtn = document.getElementById('generateBtn');
+    let selectedFile = null;
 
-    dropZone.addEventListener('click', () => fileInput.click());
-    
-    fileInput.addEventListener('change', (e) => {
-      if (e.target.files.length > 0) {
+    function handleFileSelection(file) {
+      if (file) {
+        selectedFile = file;
         dropZone.innerHTML = `
           <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" style="margin: 0 auto 1rem auto; color: var(--success);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><polyline points="9 15 11 17 15 13"/></svg>
-          <p style="color: var(--success); font-weight: 500;">${e.target.files[0].name} attached</p>
+          <p style="color: var(--success); font-weight: 500;">${file.name} attached</p>
         `;
         dropZone.style.borderColor = 'var(--success)';
         generateBtn.disabled = false;
       }
+    }
+
+    dropZone.addEventListener('click', () => fileInput.click());
+    
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files.length > 0) handleFileSelection(e.target.files[0]);
+    });
+    
+    dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropZone.style.borderColor = 'var(--primary)';
+        dropZone.style.background = 'rgba(139, 92, 246, 0.1)';
+    });
+
+    dropZone.addEventListener('dragleave', (e) => {
+        e.preventDefault();
+        dropZone.style.borderColor = 'var(--surface-border)';
+        dropZone.style.background = 'rgba(0,0,0,0.2)';
+    });
+
+    dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.style.background = 'rgba(0,0,0,0.2)';
+        if (e.dataTransfer.files.length > 0) handleFileSelection(e.dataTransfer.files[0]);
     });
 
     generateBtn.addEventListener('click', () => {
-      generateBtn.disabled = true;
-      generateBtn.textContent = 'Processing Document with AI...';
+      if (!selectedFile) {
+          alert("Please upload a document.");
+          return;
+      }
       
-      // MOCK AI GENERATION
-      setTimeout(() => {
-        document.getElementById('title').value = "AI Generated: " + fileInput.files[0].name.split('.')[0] + " Review";
-        questions = [
-          {
-            type: 'multiple-choice',
-            text: 'What is the primary function discussed in the document?',
-            options: ['Option A', 'Option B', 'Option C', 'Option D'],
-            correct_answer: 1
+      generateBtn.disabled = true;
+      generateBtn.textContent = 'Processing Document...';
+      
+      const formData = new FormData();
+      formData.append('document', selectedFile);
+      
+      fetch('{% url "teacher_generate_activity_ai" %}', {
+          method: 'POST',
+          headers: {
+              'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
           },
-          {
-            type: 'true-false',
-            text: 'The document asserts that the aforementioned approach is highly optimal.',
-            correct_answer: 'True'
+          body: formData
+      })
+      .then(response => response.json())
+      .then(data => {
+          if (data.error) {
+              alert(data.error);
+              generateBtn.textContent = 'Generate Activity';
+              generateBtn.disabled = false;
+              return;
           }
-        ];
-        renderQuestions();
-        generateBtn.textContent = 'AI Generation Complete';
-        generateBtn.style.background = 'var(--success)';
-      }, 2000);
+          
+          document.getElementById('title').value = "AI Generated: " + fileInput.files[0].name.split('.')[0] + " Review";
+          questions = data.questions;
+          renderQuestions();
+          
+          generateBtn.textContent = 'AI Generation Complete';
+          generateBtn.style.background = 'var(--success)';
+      })
+      .catch(error => {
+          console.error('Error:', error);
+          alert('An error occurred during AI generation.');
+          generateBtn.textContent = 'Generate Activity';
+          generateBtn.disabled = false;
+      });
     });
 
     // Close dropdowns if clicked outside
